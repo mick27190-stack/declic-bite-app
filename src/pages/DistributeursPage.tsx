@@ -22,7 +22,6 @@ const ACTIVE: Distributor[] = [
 
 const SOON = [
   { id: 'soon-1', subtitle: 'Emplacement dévoilé très vite', cta: "Être prévenu de l'ouverture" },
-  { id: 'soon-2', subtitle: 'Peut-être près de chez vous ?', cta: 'Suggérer un emplacement' },
 ];
 
 function openSmartPizza(e: React.MouseEvent<HTMLAnchorElement>) {
