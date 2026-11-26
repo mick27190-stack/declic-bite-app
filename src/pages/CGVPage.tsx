@@ -336,11 +336,12 @@ export default function CGVPage() {
       <LegalP>
         <strong className="font-semibold text-foreground">15.1.</strong> Des
         distributeurs automatiques de pizzas « Distri'Déclic Pizza » sont installés à
-        Bel'O Jet, 27190 Conches (« Distri'Déclic Pizza Conches ») et au 30 rue de
-        l'Église, 27170 Bray (« Distri'Déclic Pizza Bray »). Ils sont accessibles
-        24h/24, y compris en dehors des horaires d'ouverture des établissements. Les
-        produits achetés au distributeur doivent être retirés sur place : ils ne font
-        l'objet d'aucune livraison.
+        Bel'O Jet, 27190 Conches (« Distri'Déclic Pizza Conches »), au 30 rue de
+        l'Église, 27170 Bray (« Distri'Déclic Pizza Bray ») et au 140 rue Emile
+        Levassor, 27000 Évreux (« Distri'Déclic Pizza Levassor »). Ils sont
+        accessibles 24h/24, y compris en dehors des horaires d'ouverture des
+        établissements. Les produits achetés au distributeur doivent être retirés sur
+        place : ils ne font l'objet d'aucune livraison.
       </LegalP>
       <LegalP>
         <strong className="font-semibold text-foreground">15.2.</strong> Les ventes
