@@ -3,10 +3,21 @@ import { MapPin, Clock } from 'lucide-react';
 import distriGenericAsset from '@/assets/distri-declic-generic.png.asset.json';
 import brayLogoAsset from '@/assets/distri-declic-bray.png.asset.json';
 import conchesLogoAsset from '@/assets/distri-declic-conches.png.asset.json';
+import levassorLogoAsset from '@/assets/distri-declic-levassor.png.asset.json';
 
-const ACTIVE = [
+type Distributor = {
+  id: string;
+  title: string;
+  place: string;
+  address: string;
+  logo: string;
+  coords?: string;
+};
+
+const ACTIVE: Distributor[] = [
   { id: 'conches', title: 'Conches en Ouche', place: "Bel'O Jet", address: "Bel'O Jet, 27190 Conches en Ouche", logo: conchesLogoAsset.url },
   { id: 'bray', title: 'Bray', place: "Rue de l'église", address: "30, rue de l'église, 27170 Bray", logo: brayLogoAsset.url },
+  { id: 'levassor', title: 'Levassor', place: 'Rue Emile Levassor', address: '140, rue Emile Levassor, 27000 Évreux', logo: levassorLogoAsset.url, coords: '49.027250,1.186639' },
 ];
 
 const SOON = [
@@ -30,8 +41,8 @@ function openSmartPizza(e: React.MouseEvent<HTMLAnchorElement>) {
   }
 }
 
-const mapsUrl = (address: string) =>
-  `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(address)}`;
+const mapsUrl = (d: Distributor) =>
+  `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(d.coords ?? d.address)}`;
 
 export default function DistributeursPage() {
   const navigate = useNavigate();
@@ -75,7 +86,7 @@ export default function DistributeursPage() {
                   Commander
                 </a>
                 <a
-                  href={mapsUrl(d.address)}
+                  href={mapsUrl(d)}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="rounded-xl border border-border py-2.5 text-center font-semibold text-foreground hover:border-primary/50 transition-colors"
