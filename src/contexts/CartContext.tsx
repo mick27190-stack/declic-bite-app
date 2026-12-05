@@ -1,7 +1,7 @@
 import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
 import { CartItem, Restaurant, OrderType } from '@/types/pizza';
 import { PIZZA_CATEGORIES } from '@/lib/promo';
-import { getPizzaSizePrice, getNonPizzaPrice, getPairPromoForSize, computePairPromoLineTotal, getRawSizePrice } from '@/lib/pricing';
+import { getPizzaSizePrice, getNonPizzaPrice, getPairPromoForSize, computePairPromoLineTotal, getRawSizePrice, getSupplementPriceForSize } from '@/lib/pricing';
 import { usePricing } from '@/contexts/PricingContext';
 
 const STORAGE_KEY = 'declic-cart-state';
@@ -133,7 +133,10 @@ export function CartProvider({ children }: { children: ReactNode }) {
   let totalPrice = 0;
   for (const item of items) {
     const isPizza = PIZZA_CATEGORIES.includes(item.pizza.category);
-    const supplementsTotal = item.supplements.reduce((s, sup) => s + sup.price, 0) * item.quantity;
+    const supplementsTotal = item.supplements.reduce(
+      (s, sup) => s + (isPizza ? getSupplementPriceForSize(item.size.id, sup.price) : sup.price),
+      0,
+    ) * item.quantity;
     totalPrice += supplementsTotal;
     if (isPizza) {
       const pairPromo = getPairPromoForSize(item.size.id, item.pizza.category);

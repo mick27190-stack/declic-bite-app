@@ -11,7 +11,7 @@
  */
 import { useEffect, useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
-import { getPizzaSizePrice, getNonPizzaPrice } from '@/lib/pricing';
+import { getPizzaSizePrice, getNonPizzaPrice, getSupplementPriceForSize } from '@/lib/pricing';
 import { PIZZA_CATEGORIES } from '@/lib/promo';
 
 /** Retire les photos (inutiles hors panier) des lignes de commande. */
@@ -46,7 +46,12 @@ export function computeLinePriceLocally(item: any, date: Date = new Date()): Ord
   const unitBase = isPizza
     ? getPizzaSizePrice(item?.size?.id, item?.pizza?.category, date)
     : getNonPizzaPrice(item?.pizza, item?.size);
-  const supplementsTotal = supplementsOf(item);
+  const supplementsTotal = isPizza
+    ? (Array.isArray(item?.supplements) ? item.supplements : []).reduce(
+        (s: number, sup: any) => s + getSupplementPriceForSize(item?.size?.id, sup?.price ?? 0),
+        0,
+      )
+    : supplementsOf(item);
   const unitPrice = unitBase + supplementsTotal;
   return { unitBase, supplementsTotal, unitPrice, lineTotal: unitPrice * qty };
 }

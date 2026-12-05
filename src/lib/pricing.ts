@@ -70,6 +70,24 @@ export function promoMatchesDate(promo: DayPromo, date: Date): boolean {
 
 
 let _sizePrices: Record<string, number> = { ...DEFAULT_SIZE_PRICES };
+
+/** Prix d'un supplément selon la taille de pizza (identique pour tous les suppléments). */
+export const DEFAULT_SUPPLEMENT_SIZE_PRICES: Record<string, number> = {
+  senior: 1,
+  mega: 1,
+  'super-mega': 1,
+};
+let _supplementSizePrices: Record<string, number> = { ...DEFAULT_SUPPLEMENT_SIZE_PRICES };
+
+export function setSupplementSizePrices(prices: Record<string, number>) {
+  _supplementSizePrices = { ...DEFAULT_SUPPLEMENT_SIZE_PRICES, ...prices };
+}
+
+/** Tarif d'un supplément sur une pizza de la taille donnée ; `fallback` pour les autres produits. */
+export function getSupplementPriceForSize(sizeId: string | undefined, fallback = 1): number {
+  if (!sizeId) return fallback;
+  return _supplementSizePrices[sizeId] ?? fallback;
+}
 let _dayPromos: DayPromo[] = [];
 
 export function setPricingData(sizePrices: Record<string, number>, dayPromos: DayPromo[]) {

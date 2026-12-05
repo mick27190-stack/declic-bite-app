@@ -14,7 +14,7 @@ import { useOrders } from '@/hooks/useOrders';
 import { useToast } from '@/hooks/use-toast';
 import { useOrderingStatus } from '@/hooks/useOrderingStatus';
 import { OrdersClosedBanner } from '@/components/OrdersClosedBanner';
-import { getPizzaSizePrice, getNonPizzaPrice } from '@/lib/pricing';
+import { getPizzaSizePrice, getNonPizzaPrice, getSupplementPriceForSize } from '@/lib/pricing';
 import { validateDeliverySlot, isSundayPickupExtension } from '@/lib/pickupSlots';
 import { closureMessage, closureTitle } from '@/lib/closureMessages';
 import { StripePaymentDialog } from '@/components/StripePaymentDialog';
@@ -350,7 +350,7 @@ export function CartView() {
             ? getPizzaSizePrice(item.size.id, item.pizza.category)
             : getNonPizzaPrice(item.pizza, item.size);
           const itemTotal =
-            (itemBase + item.supplements.reduce((sum, s) => sum + s.price, 0)) *
+            (itemBase + item.supplements.reduce((sum, s) => sum + (isPizzaItem ? getSupplementPriceForSize(item.size.id, s.price) : s.price), 0)) *
             item.quantity;
 
           return (

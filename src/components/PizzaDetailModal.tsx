@@ -11,7 +11,7 @@ import { ProductImage } from '@/components/ProductImage';
 import { useOrderingStatus } from '@/hooks/useOrderingStatus';
 import { closureMessage, closureTitle } from '@/lib/closureMessages';
 import { useToast } from '@/hooks/use-toast';
-import { getPizzaSizePrice, getSizePriceInfo, getNonPizzaPrice, getPairPromoForSize, computePairPromoLineTotal, getRawSizePrice } from '@/lib/pricing';
+import { getPizzaSizePrice, getSizePriceInfo, getNonPizzaPrice, getPairPromoForSize, computePairPromoLineTotal, getRawSizePrice, getSupplementPriceForSize } from '@/lib/pricing';
 import { usePricing } from '@/contexts/PricingContext';
 
 const PIZZA_CATEGORIES = ['classiques', 'speciales', 'vegetariennes', 'gourmandes'];
@@ -53,8 +53,13 @@ export function PizzaDetailModal({ pizza, onClose }: PizzaDetailModalProps) {
     );
   };
 
+  // Sur une pizza, le prix du supplément dépend de la taille choisie.
+  const supplementPrice = (s: Supplement) =>
+    isPizza && showSize ? getSupplementPriceForSize(selectedSize.id, s.price) : s.price;
+  const pricedSupplements = selectedSupplements.map((s) => ({ ...s, price: supplementPrice(s) }));
+
   const calculateTotal = () => {
-    const supps = selectedSupplements.reduce((sum, s) => sum + s.price, 0);
+    const supps = pricedSupplements.reduce((sum, s) => sum + s.price, 0);
     if (!showSize) {
       return (getNonPizzaPrice(pizza) + supps) * quantity;
     }
@@ -79,7 +84,7 @@ export function PizzaDetailModal({ pizza, onClose }: PizzaDetailModalProps) {
       pizza: cartPizza,
       size: showSize ? selectedSize : availableSizes[0],
       base: showBase ? selectedBase : 'tomate',
-      supplements: selectedSupplements,
+      supplements: pricedSupplements,
       quantity,
       notes: itemNotes.trim() || undefined,
     };
@@ -238,7 +243,7 @@ export function PizzaDetailModal({ pizza, onClose }: PizzaDetailModalProps) {
                       }`}
                     >
                       <span className="min-w-0 break-words text-left">{supplement.name}</span>
-                      <span className="shrink-0 font-semibold">+{supplement.price}€</span>
+                      <span className="shrink-0 font-semibold">+{supplementPrice(supplement).toLocaleString('fr-FR')}€</span>
                     </button>
                   );
                 })}

@@ -8,3 +8,4 @@
 - App emails send directly through the managed email API via `_shared/sendAndLog.ts`, which also appends the outcome to `email_send_log` so the Super Admin verification alert trigger and history views keep working; browser-triggered invoice and delivery-time emails go through the role-checked `send-app-email` function, never a generic sender.
 - Validate delivery address completeness using the function-local `addressValidation.ts` helper and structured geocoding components; raw-word bans can reject legitimate street names.
 - Scope late pickup exceptions by Paris weekday and service window in both slot selection and order-insert validation; keep delivery cutoffs and opening-hour settings independent.
+- Pizza supplement prices come from `pizza_size_prices.supplement_price` (one price per size for all supplements), resolved in `compute_order_line_prices`; client prices are display-only so totals always match the server.

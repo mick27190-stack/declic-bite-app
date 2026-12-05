@@ -32,7 +32,10 @@ export default function AdminPricingPage() {
   const navigate = useNavigate();
   const { user, loading: authLoading } = useAuth();
   const { isSuperAdmin, loading: adminLoading } = useAdmin();
-  const { sizePrices, dayPromos, itemPrices, refresh } = usePricing();
+  const { sizePrices, dayPromos, itemPrices, supplementSizePrices, refresh } = usePricing();
+
+  const [suppDraft, setSuppDraft] = useState<Record<string, string>>({});
+  const [savingSupps, setSavingSupps] = useState(false);
 
   const [sizeDraft, setSizeDraft] = useState<Record<string, string>>({});
   const [savingSizes, setSavingSizes] = useState(false);
@@ -112,6 +115,31 @@ export default function AdminPricingPage() {
       toast({ title: 'Erreur', description: error.message, variant: 'destructive' });
     } else {
       toast({ title: 'Tarifs enregistrés', description: 'Le menu est mis à jour en temps réel.' });
+      await refresh();
+    }
+  };
+
+  useEffect(() => {
+    const draft: Record<string, string> = {};
+    SIZES.forEach((s) => { draft[s.id] = String(supplementSizePrices[s.id] ?? ''); });
+    setSuppDraft(draft);
+  }, [supplementSizePrices]);
+
+  const saveSupplements = async () => {
+    setSavingSupps(true);
+    const rows = SIZES.map((s) => ({ id: s.id, value: parseFloat(suppDraft[s.id]) }))
+      .filter((r) => !isNaN(r.value) && r.value >= 0);
+    const results = await Promise.all(
+      rows.map((r) =>
+        supabase.from('pizza_size_prices').update({ supplement_price: r.value }).eq('size_id', r.id),
+      ),
+    );
+    setSavingSupps(false);
+    const err = results.find((x) => x.error)?.error;
+    if (err) {
+      toast({ title: 'Erreur', description: err.message, variant: 'destructive' });
+    } else {
+      toast({ title: 'Tarifs des suppléments enregistrés', description: 'Le menu est mis à jour en temps réel.' });
       await refresh();
     }
   };
@@ -331,6 +359,40 @@ export default function AdminPricingPage() {
             <Button onClick={saveSizes} disabled={savingSizes}>
               <Save className="h-4 w-4 mr-2" />
               {savingSizes ? 'Enregistrement...' : 'Enregistrer les tarifs'}
+            </Button>
+          </CardContent>
+        </Card>
+
+        {/* Suppléments par taille */}
+        <Card>
+          <CardHeader>
+            <CardTitle>Prix des suppléments par taille</CardTitle>
+            <CardDescription>
+              Prix appliqué à chaque supplément selon la taille de pizza choisie par le client (les deux sites).
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <div className="grid gap-4 sm:grid-cols-3">
+              {SIZES.map((s) => (
+                <div key={s.id} className="space-y-2">
+                  <Label htmlFor={`supp-${s.id}`}>{s.name}</Label>
+                  <div className="relative">
+                    <Input
+                      id={`supp-${s.id}`}
+                      type="number"
+                      step="0.1"
+                      min="0"
+                      value={suppDraft[s.id] ?? ''}
+                      onChange={(e) => setSuppDraft((d) => ({ ...d, [s.id]: e.target.value }))}
+                    />
+                    <span className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground">€</span>
+                  </div>
+                </div>
+              ))}
+            </div>
+            <Button onClick={saveSupplements} disabled={savingSupps}>
+              <Save className="h-4 w-4 mr-2" />
+              {savingSupps ? 'Enregistrement...' : 'Enregistrer les suppléments'}
             </Button>
           </CardContent>
         </Card>

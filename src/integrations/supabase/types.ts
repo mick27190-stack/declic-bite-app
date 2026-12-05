@@ -1074,6 +1074,7 @@ export type Database = {
           created_at: string
           price: number
           size_id: string
+          supplement_price: number
           updated_at: string
         }
         ComputedFields: never
@@ -1081,12 +1082,14 @@ export type Database = {
           created_at?: string
           price: number
           size_id: string
+          supplement_price?: number
           updated_at?: string
         }
         Update: {
           created_at?: string
           price?: number
           size_id?: string
+          supplement_price?: number
           updated_at?: string
         }
         Relationships: []

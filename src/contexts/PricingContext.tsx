@@ -6,12 +6,15 @@ import {
   DayPromo,
   setPricingData,
   setItemPrices,
+  setSupplementSizePrices,
+  DEFAULT_SUPPLEMENT_SIZE_PRICES,
 } from '@/lib/pricing';
 
 interface PricingContextValue {
   sizePrices: Record<string, number>;
   dayPromos: DayPromo[];
   itemPrices: Record<string, number>;
+  supplementSizePrices: Record<string, number>;
   loading: boolean;
   refresh: () => Promise<void>;
 }
@@ -20,6 +23,7 @@ const PricingContext = createContext<PricingContextValue>({
   sizePrices: DEFAULT_SIZE_PRICES,
   dayPromos: [],
   itemPrices: DEFAULT_ITEM_PRICES,
+  supplementSizePrices: DEFAULT_SUPPLEMENT_SIZE_PRICES,
   loading: true,
   refresh: async () => {},
 });
@@ -28,6 +32,7 @@ export function PricingProvider({ children }: { children: ReactNode }) {
   const [sizePrices, setSizePrices] = useState<Record<string, number>>(DEFAULT_SIZE_PRICES);
   const [dayPromos, setDayPromos] = useState<DayPromo[]>([]);
   const [itemPrices, setItemPricesState] = useState<Record<string, number>>(DEFAULT_ITEM_PRICES);
+  const [supplementSizePrices, setSuppState] = useState<Record<string, number>>(DEFAULT_SUPPLEMENT_SIZE_PRICES);
   const [loading, setLoading] = useState(true);
 
   const load = useCallback(async () => {
@@ -38,8 +43,10 @@ export function PricingProvider({ children }: { children: ReactNode }) {
     ]);
 
     const spMap: Record<string, number> = { ...DEFAULT_SIZE_PRICES };
+    const suppMap: Record<string, number> = { ...DEFAULT_SUPPLEMENT_SIZE_PRICES };
     (sizeRes.data ?? []).forEach((row: any) => {
       spMap[row.size_id] = Number(row.price);
+      if (row.supplement_price != null) suppMap[row.size_id] = Number(row.supplement_price);
     });
 
     const promos: DayPromo[] = (promoRes.data ?? []).map((row: any) => ({
@@ -62,6 +69,8 @@ export function PricingProvider({ children }: { children: ReactNode }) {
 
     setPricingData(spMap, promos);
     setItemPrices(ipMap);
+    setSupplementSizePrices(suppMap);
+    setSuppState(suppMap);
     setSizePrices(spMap);
     setDayPromos(promos);
     setItemPricesState(ipMap);
@@ -82,7 +91,7 @@ export function PricingProvider({ children }: { children: ReactNode }) {
   }, [load]);
 
   return (
-    <PricingContext.Provider value={{ sizePrices, dayPromos, itemPrices, loading, refresh: load }}>
+    <PricingContext.Provider value={{ sizePrices, dayPromos, itemPrices, supplementSizePrices, loading, refresh: load }}>
       {children}
     </PricingContext.Provider>
   );
