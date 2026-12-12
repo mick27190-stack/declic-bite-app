@@ -469,7 +469,7 @@ export const supplements: Supplement[] = [
   { id: 'poivrons', name: 'Poivrons', price: 1 },
   { id: 'olives', name: 'Olives', price: 1 },
   { id: 'bacon', name: 'Bacon', price: 1 },
-  { id: 'reblochon', name: 'Reblochon', price: 1 },
+  { id: 'reblochon', name: 'Tartiflette', price: 1 },
   { id: 'ananas', name: 'Ananas', price: 1 },
   { id: 'miel', name: 'Miel', price: 1 },
   { id: 'bleu', name: 'Bleu', price: 1 },
