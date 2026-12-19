@@ -5,7 +5,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
 import { useAdmin } from '@/contexts/AdminContext';
 import { Button } from '@/components/ui/button';
-import { initNotificationSounds, initNotificationSoundsCtxOnly, isAudioUnlocked, playAlarmSound, getAlarmSettings, soundForSite, customSoundForSite, ALARM_SETTINGS_EVENT } from '@/lib/notificationSounds';
+import { initNotificationSounds, initNotificationSoundsCtxOnly, isAudioUnlocked, playAlarmSound, stopAlarmSound, getAlarmSettings, soundForSite, customSoundForSite, ALARM_SETTINGS_EVENT } from '@/lib/notificationSounds';
 import { useWakeLock } from '@/hooks/useWakeLock';
 
 type Site = 'conches' | 'beaumont';
@@ -160,7 +160,16 @@ export default function NewOrderAlarm() {
     // Boucle sans limite tant qu'au moins une commande n'est pas acquittée (« J'ai vu »).
     playAlarmSound(s, customUrl);
     const t = window.setInterval(() => playAlarmSound(s, customUrl), (s.duration + 1.5) * 1000);
-    return () => window.clearInterval(t);
+    // Fermeture réelle de l'application (pas la mise en arrière-plan, où la
+    // sonnerie doit continuer) : on coupe le son et la boucle tout de suite.
+    const onPageHide = () => { window.clearInterval(t); stopAlarmSound(); };
+    window.addEventListener('pagehide', onPageHide);
+    return () => {
+      window.clearInterval(t);
+      window.removeEventListener('pagehide', onPageHide);
+      // Acquittement (« J'ai vu ») ou changement de réglage : arrêt net du son.
+      stopAlarmSound();
+    };
   }, [ringing, unlocked, orders.length, alarmSettings, latestSite]);
 
   useEffect(() => {

@@ -304,6 +304,29 @@ export function tryPlayCustomSound(rawUrl: string, volume: number): Promise<bool
   });
 }
 
+/**
+ * Coupe immédiatement la sonnerie en cours (élément audio + Web Audio).
+ * Appelée quand l'alarme est acquittée et quand la page est réellement fermée
+ * (`pagehide`) : sans cela, iOS termine la lecture du fichier déjà chargé.
+ * Ne pas l'appeler sur `visibilitychange` : la sonnerie doit continuer en
+ * arrière-plan.
+ */
+export function stopAlarmSound() {
+  audioToken++;
+  if (sharedAudio) {
+    try {
+      sharedAudio.onerror = null;
+      sharedAudio.pause();
+      // Libère la lecture côté système (sinon iOS la garde « en cours »).
+      sharedAudio.removeAttribute('src');
+      sharedAudio.load();
+    } catch {}
+  }
+  try {
+    if (sharedCtx && sharedCtx.state === 'running') sharedCtx.suspend().catch(() => {});
+  } catch {}
+}
+
 /** Son généré de secours (sirène), toujours disponible sans fichier. */
 function playFallbackAlarm(settings: AlarmSettings) {
   const p = PATTERNS.siren;
