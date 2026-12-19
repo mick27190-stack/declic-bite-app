@@ -435,6 +435,13 @@
       "when": 1796475222197,
       "tag": "0061_supplement_price_per_size",
       "breakpoints": true
+    },
+    {
+      "idx": 62,
+      "version": "7",
+      "when": 1797696295080,
+      "tag": "0062_scheduled_restaurant_closures",
+      "breakpoints": true
     }
   ]
 }

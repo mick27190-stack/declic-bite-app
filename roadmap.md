@@ -27,3 +27,8 @@
 
 - [x] Corriger le chargement des archives sans modifier les commandes
 - [x] Vérifier les semaines archivées, leurs détails et les filtres avec un compte administrateur
+# Blocages et fermetures programmés
+
+- [x] Ajouter une période de début et fin et préserver les blocages immédiats
+- [x] Appliquer la période côté client et à l’enregistrement des commandes
+- [x] Vérifier les bornes horaires, la saisie et l’affichage administrateur (enregistrement simulé sans fermeture réelle)

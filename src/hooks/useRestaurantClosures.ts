@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
 import { supabase } from '@/integrations/supabase/client';
+import { closureStatus } from '@/lib/closureSchedule';
 
 export interface RestaurantClosure {
   id: string;
@@ -8,6 +9,7 @@ export interface RestaurantClosure {
   is_active: boolean;
   reason: string;
   end_at: string | null;
+  start_at: string | null;
   created_by: string;
   created_at: string;
   updated_at: string;
@@ -132,7 +134,7 @@ export function useRestaurantClosures() {
     return () => clearInterval(interval);
   }, [fetchClosures]);
 
-  const addClosure = async (closure: { site: string; reason: string; closure_type?: 'orders' | 'site'; end_at?: string | null; created_by: string }) => {
+  const addClosure = async (closure: { site: string; reason: string; closure_type?: 'orders' | 'site'; start_at?: string | null; end_at?: string | null; created_by: string }) => {
     const { error } = await supabase
       .from('restaurant_closures')
       .insert({
@@ -140,6 +142,7 @@ export function useRestaurantClosures() {
         closure_type: closure.closure_type || 'orders',
         reason: closure.reason,
         end_at: closure.end_at || null,
+        start_at: closure.start_at || null,
         created_by: closure.created_by,
         is_active: true,
       });
@@ -175,7 +178,10 @@ export function useRestaurantClosures() {
 
 /** Customer-facing hook: fetch only active closures without auth (live-synced) */
 export function useActiveClosures() {
-  const [closures, setClosures] = useState<RestaurantClosure[]>([]);
+  const [enabledClosures, setEnabledClosures] = useState<RestaurantClosure[]>([]);
+  const [now, setNow] = useState(() => new Date());
+  const closures = enabledClosures.filter(c => closureStatus(c, now) === 'active')
+    .sort((a, b) => Number(b.closure_type === 'site') - Number(a.closure_type === 'site'));
   const [loading, setLoading] = useState(true);
 
   const fetchActive = useCallback(async () => {
@@ -185,13 +191,21 @@ export function useActiveClosures() {
       .eq('is_active', true);
 
     if (data) {
-      // Filter out expired closures
-      const now = new Date();
-      const active = (data as RestaurantClosure[]).filter(c => !c.end_at || new Date(c.end_at) > now);
-      setClosures(active);
+      setEnabledClosures(data as RestaurantClosure[]);
+      setNow(new Date());
     }
     setLoading(false);
   }, []);
+
+  // Scheduled activation/expiry must not depend on a database change or a reload.
+  useEffect(() => {
+    const current = Date.now();
+    const boundaries = enabledClosures.flatMap(c => [c.start_at, c.end_at])
+      .filter(Boolean).map(value => Date.parse(value!)).filter(time => time > current);
+    if (!boundaries.length) return;
+    const timer = setTimeout(() => setNow(new Date()), Math.min(Math.min(...boundaries) - current, 2_147_483_647));
+    return () => clearTimeout(timer);
+  }, [enabledClosures, now]);
 
   useEffect(() => {
     fetchActive();
@@ -211,12 +225,8 @@ export function useActiveClosures() {
   }, [fetchActive]);
 
   const getClosureForSite = (site: string): RestaurantClosure | null => {
-    // Check 'all' first, then specific site
-    const allClosure = closures.find(c => c.site === 'all');
-    if (allClosure) return allClosure;
-
     const normalized = site.toLowerCase().includes('conches') ? 'conches' : site.toLowerCase().includes('beaumont') ? 'beaumont' : site;
-    return closures.find(c => c.site === normalized) || null;
+    return closures.find(c => c.site === 'all' || c.site === normalized) || null;
   };
 
   return { closures, loading, getClosureForSite };

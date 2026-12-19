@@ -24,6 +24,7 @@ import AlarmSettingsCard from '@/components/admin/AlarmSettingsCard';
 import OpeningHoursCard from '@/components/admin/OpeningHoursCard';
 import { useOrderTestMode } from '@/hooks/useOrderTestMode';
 import { toast } from '@/hooks/use-toast';
+import { closureStatus, parisInputToIso, validateClosurePeriod } from '@/lib/closureSchedule';
 
 const SETTINGS_ORDER_KEY = 'admin_settings_section_order';
 const DEFAULT_SECTIONS = ['test', 'wallets', 'notifications', 'alarm', 'hours', 'closure', 'active-closures'] as const;
@@ -39,6 +40,13 @@ export default function AdminSettingsPage() {
   const [newType, setNewType] = useState<'orders' | 'site'>('orders');
   const [newReason, setNewReason] = useState('');
   const [newEndAt, setNewEndAt] = useState('');
+  const [newStartAt, setNewStartAt] = useState('');
+  const [scheduleMode, setScheduleMode] = useState('immediate');
+  const [closureNow, setClosureNow] = useState(() => new Date());
+  useEffect(() => {
+    const timer = setInterval(() => setClosureNow(new Date()), 1000);
+    return () => clearInterval(timer);
+  }, []);
   const [submitting, setSubmitting] = useState(false);
   const { activeUntil, isTestModeActive, enable: enableTestMode, disable: disableTestMode } = useOrderTestMode();
   const [testMinutes, setTestMinutes] = useState('30');
@@ -214,17 +222,35 @@ export default function AdminSettingsPage() {
 
   const handleAdd = async () => {
     if (!newReason.trim() || !user) return;
+    let start: string | null;
+    let end: string | null;
+    try {
+      start = scheduleMode === 'scheduled' && newStartAt ? parisInputToIso(newStartAt) : null;
+      end = newEndAt ? parisInputToIso(newEndAt) : null;
+      const error = validateClosurePeriod(start, end, scheduleMode === 'scheduled');
+      if (error) throw new Error(error);
+    } catch (error) {
+      toast({ title: 'Période invalide', description: (error as Error).message, variant: 'destructive' });
+      return;
+    }
     setSubmitting(true);
-    await addClosure({
+    const { error } = await addClosure({
       site: newSite,
       closure_type: newType,
       reason: newReason.trim(),
-      end_at: newEndAt || null,
+      start_at: start,
+      end_at: end,
       created_by: user.id,
     });
+    setSubmitting(false);
+    if (error) {
+      toast({ title: 'Enregistrement impossible', description: 'Le blocage n’a pas été enregistré. Réessayez.', variant: 'destructive' });
+      return;
+    }
+    toast({ title: scheduleMode === 'scheduled' ? 'Blocage programmé' : 'Blocage activé' });
     setNewReason('');
     setNewEndAt('');
-    setSubmitting(false);
+    setNewStartAt('');
   };
 
   // Détermine quels sites l'admin peut gérer
@@ -509,27 +535,45 @@ export default function AdminSettingsPage() {
             </div>
 
             <div className="space-y-2">
-              <Label className="flex items-center gap-2">
+              <Label htmlFor="closure-mode">Déclenchement</Label>
+              <Select value={scheduleMode} onValueChange={setScheduleMode}>
+                <SelectTrigger id="closure-mode"><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="immediate">Immédiat</SelectItem>
+                  <SelectItem value="scheduled">Programmé</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            {scheduleMode === 'scheduled' && (
+              <div className="space-y-2">
+                <Label htmlFor="closure-start">Date et heure de début</Label>
+                <Input id="closure-start" type="datetime-local" value={newStartAt} onChange={e => setNewStartAt(e.target.value)} />
+              </div>
+            )}
+            <div className="space-y-2">
+              <Label htmlFor="closure-end" className="flex items-center gap-2">
                 <Calendar className="h-4 w-4" />
-                Date de fin (optionnel)
+                {scheduleMode === 'scheduled' ? 'Date et heure de fin' : 'Date et heure de fin (optionnel)'}
               </Label>
               <Input
+                id="closure-end"
                 type="datetime-local"
                 value={newEndAt}
                 onChange={(e) => setNewEndAt(e.target.value)}
               />
               <p className="text-xs text-muted-foreground">
-                Laissez vide pour un blocage jusqu'à désactivation manuelle.
+                {scheduleMode === 'scheduled' ? 'Le blocage commence et se termine automatiquement aux dates indiquées.' : "Laissez vide pour un blocage jusqu'à désactivation manuelle."}
               </p>
+              <p className="text-xs text-muted-foreground">Toutes les heures sont en heure de Paris. Les horaires habituels du restaurant restent inchangés.</p>
             </div>
 
             <Button
               onClick={handleAdd}
-              disabled={!newReason.trim() || submitting}
+              disabled={!newReason.trim() || submitting || (scheduleMode === 'scheduled' && (!newStartAt || !newEndAt))}
               className="w-full"
             >
               <Plus className="h-4 w-4 mr-2" />
-              Activer le blocage
+              {scheduleMode === 'scheduled' ? 'Programmer le blocage' : 'Activer le blocage'}
             </Button>
           </CardContent>
         </Card>
@@ -537,7 +581,7 @@ export default function AdminSettingsPage() {
             'active-closures': (
               <Card>
           <CardHeader>
-            <CardTitle className="text-lg">Blocages en cours</CardTitle>
+            <CardTitle className="text-lg">Blocages et fermetures</CardTitle>
           </CardHeader>
           <CardContent>
             {closuresLoading ? (
@@ -561,7 +605,7 @@ export default function AdminSettingsPage() {
                       <div className="flex-1">
                         <div className="flex items-center gap-2 mb-1">
                           <Badge variant={closure.is_active ? 'destructive' : 'secondary'} className="text-xs">
-                            {closure.is_active ? 'Actif' : 'Inactif'}
+                            {{ active: 'En cours', scheduled: 'Programmé', ended: 'Terminé', inactive: 'Désactivé' }[closureStatus(closure, closureNow)]}
                           </Badge>
                           <Badge variant="outline" className="text-xs capitalize">
                             {siteLabel(closure.site)}
@@ -572,9 +616,14 @@ export default function AdminSettingsPage() {
 
                         </div>
                         <p className="text-sm text-foreground">{closure.reason}</p>
+                        {closure.start_at && (
+                          <p className="text-xs text-muted-foreground mt-1">
+                            Début : {new Date(closure.start_at).toLocaleString('fr-FR', { timeZone: 'Europe/Paris', day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' })}
+                          </p>
+                        )}
                         {closure.end_at && (
                           <p className="text-xs text-muted-foreground mt-1">
-                            Jusqu'au {new Date(closure.end_at).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' })}
+                            Jusqu'au {new Date(closure.end_at).toLocaleDateString('fr-FR', { timeZone: 'Europe/Paris', day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' })}
                           </p>
                         )}
                       </div>
